@@ -40,7 +40,7 @@ func (c *client) get(ctx context.Context, path, url string) ([]byte, error) {
 		req.Header.Set("apikey", c.apikey)
 	}
 
-	client := &http.Client{}
+	client := &http.Client{Timeout: time.Minute}
 
 	resp, err := client.Do(req)
 	if err != nil {

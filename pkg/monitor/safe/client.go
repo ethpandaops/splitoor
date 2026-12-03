@@ -36,6 +36,10 @@ var ErrQuotaExhausted = errors.New("safe API quota exhausted")
 
 const maxRateLimitRetries = 5
 
+// requestTimeout bounds one Safe API request, so a hung connection cannot
+// stall a controller's poll loop.
+const requestTimeout = 30 * time.Second
+
 type client struct {
 	log           logrus.FieldLogger
 	baseURL       string
@@ -75,7 +79,7 @@ func NewClient(
 		baseURL:       conf.Endpoint,
 		apiKey:        conf.APIKey,
 		checkInterval: conf.CheckInterval,
-		client:        &http.Client{},
+		client:        &http.Client{Timeout: requestTimeout},
 		metrics:       GetMetricsInstance("splitoor_safe", monitor),
 		limiter:       rate.NewLimiter(defaultRateLimit, 1),
 		baseRate:      defaultRateLimit,
