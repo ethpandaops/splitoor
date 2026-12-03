@@ -24,6 +24,10 @@ const (
 	MaxQueueSize   = 1
 )
 
+// balanceInterval is how often the Safe's balance is read over RPC. It does
+// not touch the Safe API, so it keeps the original 12s cadence.
+const balanceInterval = 12 * time.Second
+
 type Safe struct {
 	log                   logrus.FieldLogger
 	name                  string
@@ -37,7 +41,12 @@ type Safe struct {
 	recoveryAccounts      []string
 	recoveryAllocations   []uint32
 
-	safeClient safe.Client
+	safeClient    safe.Client
+	checkInterval time.Duration
+
+	// Only the Safe poll goroutine touches these.
+	lastNonce int64
+	txCache   map[string]cachedTx
 
 	excessQueue    *alert.ExcessQueue
 	confirmations  *alert.Confirmations
@@ -58,6 +67,15 @@ func New(ctx context.Context, log logrus.FieldLogger, monitor, name string, conf
 		return nil, err
 	}
 
+	if err = config.ValidateCheckInterval(); err != nil {
+		return nil, fmt.Errorf("safe controller %s: %w", name, err)
+	}
+
+	checkInterval := config.CheckInterval
+	if checkInterval == 0 && safeClient != nil {
+		checkInterval = safeClient.CheckInterval()
+	}
+
 	return &Safe{
 		log:                   log.WithField("controller", ControllerType).WithField("address", config.Address),
 		name:                  name,
@@ -71,6 +89,9 @@ func New(ctx context.Context, log logrus.FieldLogger, monitor, name string, conf
 		recoveryAccounts:      recoveryAccounts,
 		recoveryAllocations:   recoveryAllocations,
 		safeClient:            safeClient,
+		checkInterval:         checkInterval,
+		lastNonce:             -1,
+		txCache:               map[string]cachedTx{},
 		excessQueue:           alert.NewExcessQueue(log, MaxQueueSize),
 		confirmations:         alert.NewConfirmations(log),
 		next:                  alert.NewNext(log),
@@ -90,20 +111,38 @@ func (c *Safe) Start(ctx context.Context) error {
 		return nil
 	}
 
-	c.tick(ctx)
+	// Export the series before the first poll so a Safe that has never been
+	// fetched reads as stale (0), not as no data.
+	c.metrics.UpdateSafeLastSuccessTimestamp(0, c.metricLabels())
 
-	go func() {
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(time.Second * 12):
-				c.tick(ctx)
-			}
-		}
-	}()
+	c.log.WithField("check_interval", c.checkInterval).Info("Starting Safe controller")
+
+	go runEvery(ctx, balanceInterval, c.gatherMetrics)
+	go runEvery(ctx, c.checkInterval, c.pollSafe)
 
 	return nil
+}
+
+// runEvery calls fn now and then every interval until ctx is done. Calls
+// never overlap; a call that overruns the interval skips the missed ticks.
+func runEvery(ctx context.Context, interval time.Duration, fn func(context.Context)) {
+	fn(ctx)
+
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			fn(ctx)
+		}
+	}
+}
+
+func (c *Safe) metricLabels() []string {
+	return []string{c.name, c.address, c.Type()}
 }
 
 func (c *Safe) Stop(ctx context.Context) error {
@@ -122,18 +161,30 @@ func (c *Safe) Address() string {
 	return c.address
 }
 
-func (c *Safe) tick(ctx context.Context) {
-	go c.gatherMetrics(ctx)
-
-	safeRsp, err := c.safeClient.GetSafe(ctx, c.address)
-	if err != nil {
-		if ctx.Err() != nil {
-			return
+// pollSafe checks the Safe through the Safe API and, on success, records
+// when it last did. On failure every gauge keeps its last good value and
+// the success timestamp goes stale.
+func (c *Safe) pollSafe(ctx context.Context) {
+	if err := c.checkSafe(ctx); err != nil {
+		switch {
+		case ctx.Err() != nil:
+		case errors.Is(err, safe.ErrQuotaExhausted):
+			// The client logs when the quota runs out and when it returns.
+			c.log.WithError(err).Debug("Skipped Safe check")
+		default:
+			c.log.WithError(err).Error("Safe check failed")
 		}
 
-		c.log.WithError(err).Error("failed to get safe")
-
 		return
+	}
+
+	c.metrics.UpdateSafeLastSuccessTimestamp(float64(time.Now().Unix()), c.metricLabels())
+}
+
+func (c *Safe) checkSafe(ctx context.Context) error {
+	safeRsp, err := c.safeClient.GetSafe(ctx, c.address)
+	if err != nil {
+		return fmt.Errorf("failed to get safe: %w", err)
 	}
 
 	// Check signers and threshold
@@ -142,7 +193,7 @@ func (c *Safe) tick(ctx context.Context) {
 	// Get and process queued transactions
 	queuedTxData, err := c.getQueuedTransactions(ctx, safeRsp.Nonce)
 	if err != nil {
-		return
+		return err
 	}
 
 	// Process alerts based on transaction data
@@ -150,6 +201,8 @@ func (c *Safe) tick(ctx context.Context) {
 
 	// Update metrics based on transaction data
 	c.updateTransactionMetrics(queuedTxData)
+
+	return nil
 }
 
 // checkSignersAndThreshold verifies signers and threshold match expectations.
@@ -195,11 +248,14 @@ type TransactionData struct {
 func (c *Safe) getQueuedTransactions(ctx context.Context, safeNonce int64) (*TransactionData, error) {
 	queued, err := c.safeClient.GetQueuedTransactions(ctx, c.address, safeNonce)
 	if err != nil {
-		if ctx.Err() == nil {
-			c.log.WithError(err).Error("failed to get queued transactions")
-		}
+		return nil, fmt.Errorf("failed to get queued transactions: %w", err)
+	}
 
-		return nil, err
+	// An executed transaction moves the nonce and can change what the rest of
+	// the queue decodes to, so refetch every detail when it moves.
+	if safeNonce != c.lastNonce {
+		clear(c.txCache)
+		c.lastNonce = safeNonce
 	}
 
 	txns := make([]*safe.MultisigTransaction, 0, len(queued.Results))
@@ -216,24 +272,69 @@ func (c *Safe) getQueuedTransactions(ctx context.Context, safeNonce int64) (*Tra
 
 	// Process transactions to find valid recovery transactions
 	if processErr := c.processTransactions(ctx, txData); processErr != nil {
-		c.log.WithError(processErr).Error("failed to process transactions")
-
-		return nil, processErr
+		return nil, fmt.Errorf("failed to process transactions: %w", processErr)
 	}
 
+	c.pruneTxCache(txns)
+
 	return txData, nil
+}
+
+// cachedTx is a transaction's details as fetched when the queue listed it at
+// version.
+type cachedTx struct {
+	version string
+	details *safe.MultisigTransaction
+}
+
+// txVersion identifies a queued transaction's state as the list reports it.
+// The Safe API bumps modified on every change; the confirmation counts and
+// nonce are included in case it is missing.
+func txVersion(tx *safe.MultisigTransaction) string {
+	return fmt.Sprintf("%s|%d|%d|%d", tx.Modified, tx.Nonce, len(tx.Confirmations), tx.ConfirmationsRequired)
+}
+
+// transactionDetails returns the details of a queued transaction, fetching
+// them only when it is new or changed since the last poll.
+func (c *Safe) transactionDetails(ctx context.Context, tx *safe.MultisigTransaction) (*safe.MultisigTransaction, error) {
+	version := txVersion(tx)
+
+	if cached, ok := c.txCache[tx.SafeTxHash]; ok && cached.version == version {
+		return cached.details, nil
+	}
+
+	details, err := c.safeClient.GetTransaction(ctx, tx.SafeTxHash)
+	if err != nil {
+		return nil, err
+	}
+
+	if details != nil {
+		c.txCache[tx.SafeTxHash] = cachedTx{version: version, details: details}
+	}
+
+	return details, nil
+}
+
+// pruneTxCache drops cached details of transactions no longer queued.
+func (c *Safe) pruneTxCache(queued []*safe.MultisigTransaction) {
+	keep := make(map[string]struct{}, len(queued))
+	for _, tx := range queued {
+		keep[tx.SafeTxHash] = struct{}{}
+	}
+
+	for hash := range c.txCache {
+		if _, ok := keep[hash]; !ok {
+			delete(c.txCache, hash)
+		}
+	}
 }
 
 // processTransactions examines each transaction to identify recovery transactions.
 func (c *Safe) processTransactions(ctx context.Context, txData *TransactionData) error {
 	for i, tx := range txData.Transactions {
-		txDetails, err := c.safeClient.GetTransaction(ctx, tx.SafeTxHash)
+		txDetails, err := c.transactionDetails(ctx, tx)
 		if err != nil {
-			if ctx.Err() == nil {
-				c.log.WithError(err).Error("failed to get recovery transaction details")
-			}
-
-			return err
+			return fmt.Errorf("failed to get transaction %s: %w", tx.SafeTxHash, err)
 		}
 
 		if txDetails == nil {

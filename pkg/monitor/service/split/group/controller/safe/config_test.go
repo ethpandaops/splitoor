@@ -2,6 +2,7 @@ package safe
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -54,6 +55,26 @@ func TestConfigValidate(t *testing.T) {
 				Address:   "0x123",
 				Threshold: 2,
 				Signers:   []string{},
+			},
+			expectError: true,
+		},
+		{
+			name: "valid config - checkInterval override",
+			config: &Config{
+				Address:       "0x123",
+				Threshold:     2,
+				Signers:       []string{"0x456", "0x789"},
+				CheckInterval: 10 * time.Minute,
+			},
+			expectError: false,
+		},
+		{
+			name: "invalid config - checkInterval below minimum",
+			config: &Config{
+				Address:       "0x123",
+				Threshold:     2,
+				Signers:       []string{"0x456", "0x789"},
+				CheckInterval: 12 * time.Second,
 			},
 			expectError: true,
 		},

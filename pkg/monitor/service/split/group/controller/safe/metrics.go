@@ -15,6 +15,7 @@ type Metrics struct {
 	transactionRecoveryValid     *prometheus.GaugeVec
 	signersValid                 *prometheus.GaugeVec
 	thresholdValid               *prometheus.GaugeVec
+	safeLastSuccessTimestamp     *prometheus.GaugeVec
 }
 
 var (
@@ -99,6 +100,15 @@ func GetMetricsInstance(namespace, monitor string) *Metrics {
 				},
 				[]string{"group", "controller", "source"},
 			),
+			safeLastSuccessTimestamp: prometheus.NewGaugeVec(
+				prometheus.GaugeOpts{
+					Namespace:   namespace,
+					Name:        "safe_last_success_timestamp_seconds",
+					Help:        "Unix time of the last complete Safe API check (0 until the first). The other Safe gauges hold their values from that check.",
+					ConstLabels: constLabels,
+				},
+				[]string{"group", "controller", "source"},
+			),
 		}
 
 		prometheus.MustRegister(metricsInstance.balance)
@@ -109,6 +119,7 @@ func GetMetricsInstance(namespace, monitor string) *Metrics {
 		prometheus.MustRegister(metricsInstance.transactionRecoveryValid)
 		prometheus.MustRegister(metricsInstance.signersValid)
 		prometheus.MustRegister(metricsInstance.thresholdValid)
+		prometheus.MustRegister(metricsInstance.safeLastSuccessTimestamp)
 	})
 
 	return metricsInstance
@@ -144,4 +155,8 @@ func (m Metrics) UpdateSignersValid(signersValid float64, labels []string) {
 
 func (m Metrics) UpdateThresholdValid(thresholdValid float64, labels []string) {
 	m.thresholdValid.WithLabelValues(labels...).Set(thresholdValid)
+}
+
+func (m Metrics) UpdateSafeLastSuccessTimestamp(timestamp float64, labels []string) {
+	m.safeLastSuccessTimestamp.WithLabelValues(labels...).Set(timestamp)
 }

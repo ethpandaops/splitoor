@@ -92,6 +92,27 @@ beaconchain:
 - Placeholders are expanded in values only, after the YAML is parsed. Keys and comments are never expanded, and a value containing quotes, `#`, tabs or newlines arrives exactly as set.
 - An unquoted placeholder takes the type of its value, so `batchSize: ${BEACONCHAIN_BATCH_SIZE:-100}` can fill a number. A quoted placeholder, or a value such as `null` that would otherwise decode as empty, is always a string.
 
+#### Safe API quota
+
+Safe controllers read the Safe Transaction Service, whose API keys have a monthly quota (50,000 requests on the Builder plan).
+
+- `safe.checkInterval` (default `5m`, minimum `1m`) sets how often each Safe is polled. A Safe controller's `checkInterval` overrides it for that Safe. Balances are read over RPC every 12s and do not count.
+- A poll costs 2 requests (the Safe and its queue), plus 1 for each queued transaction that is new or has changed since the last poll. At `5m` that is about 17,300 requests per Safe per month, or 26,000 if a queued transaction changes every poll. The 50,000/month Builder plan therefore fits 2 Safes at the typical rate (~34,600), but 2 Safes in the worst case (~52,000) exceed it. For guaranteed headroom, use 1 Safe per Builder key or a longer interval.
+- When a 429 reports the quota used up (`x-ratelimit-remaining: 0`), splitoor stops calling the API until `x-ratelimit-reset`, checking again at least hourly, and logs once. Other 429s are retried after a short backoff.
+
+Metrics to alert on:
+
+| Metric | Meaning |
+| --- | --- |
+| `splitoor_safe_ratelimit_remaining` | Requests left in the quota |
+| `splitoor_safe_ratelimit_limit` | Quota size |
+| `splitoor_safe_ratelimit_reset_timestamp_seconds` | When the quota resets (Unix time) |
+| `splitoor_safe_ratelimit_info{plan}` | The API plan, always 1 |
+| `splitoor_safe_quota_exhausted` | 1 while requests are paused for the quota |
+| `splitoor_split_controller_safe_last_success_timestamp_seconds` | Last complete check of a Safe (0 until the first) |
+
+When a check fails, the other `splitoor_split_controller_*` Safe gauges keep their last good value, so alert on staleness, for example `time() - splitoor_split_controller_safe_last_success_timestamp_seconds > 3 * 300`.
+
 ### 0xSplits
 
 Splitoor can interact with [0xSplits v1](https://docs.splits.org/core/split) contracts.
