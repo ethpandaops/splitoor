@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/creasty/defaults"
+	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 
 	m "github.com/ethpandaops/splitoor/pkg/monitor"
@@ -35,6 +36,13 @@ func monitor(ctx context.Context) {
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	level, err := logrus.ParseLevel(config.LoggingLevel)
+	if err != nil {
+		log.Fatalf("invalid logging level %q: %v", config.LoggingLevel, err)
+	}
+
+	log.SetLevel(level)
 
 	server, err := m.NewServer(ctx, log, config)
 	if err != nil {
