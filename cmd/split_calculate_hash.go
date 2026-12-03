@@ -20,8 +20,6 @@ var calculateHashSplitCmd = &cobra.Command{
 	Short: "Calculate split hash",
 	Long:  `Calculate the keccak256 hash of split recipients and percentages.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		initCommon()
-
 		err := calculateSplitHash()
 		if err != nil {
 			log.Fatal(err)

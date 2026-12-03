@@ -29,8 +29,6 @@ var distributeSplitCmd = &cobra.Command{
 	Short: "Distribute an existing split",
 	Long:  `Distribute an existing split with new recipients and percentages.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		initCommon()
-
 		err := distributeSplit(cmd.Context())
 		if err != nil {
 			log.Fatal(err)

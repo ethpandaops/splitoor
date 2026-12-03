@@ -17,8 +17,6 @@ var monitorCmd = &cobra.Command{
 	Short: "Monitor",
 	Long:  `Monitor splits`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		initCommon()
-
 		monitor(cmd.Context())
 
 		return nil

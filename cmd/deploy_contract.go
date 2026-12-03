@@ -22,8 +22,6 @@ var deployContractCmd = &cobra.Command{
 	Short: "Deploy the contract",
 	Long:  `Deploy the contract to the specified network.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		initCommon()
-
 		err := deployContract(cmd.Context())
 		if err != nil {
 			log.Fatal(err)

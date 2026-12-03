@@ -24,8 +24,6 @@ var statusSplitCmd = &cobra.Command{
 	Short: "Check split status",
 	Long:  `Check the status of an existing split.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		initCommon()
-
 		err := getSplitStatus(cmd.Context())
 		if err != nil {
 			log.Fatal(err)

@@ -23,8 +23,6 @@ var balanceSplitCmd = &cobra.Command{
 	Short: "Check distributed balance of an address",
 	Long:  `Check the distributed balance of an address on the splits contract.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		initCommon()
-
 		err := getSplitBalance(cmd.Context())
 		if err != nil {
 			log.Fatal(err)

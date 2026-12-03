@@ -27,8 +27,6 @@ var withdrawSplitCmd = &cobra.Command{
 	Short: "Withdraw from a split",
 	Long:  `Withdraw ETH and/or tokens from a split.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		initCommon()
-
 		err := withdrawSplit(cmd.Context())
 		if err != nil {
 			log.Fatal(err)

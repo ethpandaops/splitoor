@@ -29,8 +29,6 @@ var createSplitCmd = &cobra.Command{
 	Short: "Create a new split",
 	Long:  `Create a new split with specified recipients and percentages.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		initCommon()
-
 		err := createSplit(cmd.Context())
 		if err != nil {
 			log.Fatal(err)

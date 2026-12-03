@@ -29,8 +29,6 @@ var updateSplitCmd = &cobra.Command{
 	Short: "Update an existing split",
 	Long:  `Update an existing split with new recipients and percentages.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		initCommon()
-
 		err := updateSplit(cmd.Context())
 		if err != nil {
 			log.Fatal(err)
