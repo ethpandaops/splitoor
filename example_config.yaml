@@ -31,9 +31,12 @@ safe:
   endpoint: "https://api.safe.global"
   apiKey: "your-safe-api-key" # required - get from https://safe.global/
   # How often each Safe controller polls the Safe API (minimum 1m). A poll costs
-  # 2 requests, plus 1 per queued transaction that is new or changed. At 5m that
-  # is ~17,300 requests per Safe per month (~26,000 if one transaction changes
-  # every poll), so the 50,000/month Builder plan covers 2 Safes.
+  # 2 requests, plus 1 per queued transaction that is new or changed. At 5m
+  # (8,640 polls in 30 days) that is ~17,300 requests per Safe per month, so the
+  # 50,000/month Builder plan fits 2 Safes at that typical rate (~34,600). If a
+  # queued transaction changes on every poll it is ~26,000 per Safe (~52,000
+  # for 2, over the plan), so for guaranteed headroom use 1 Safe per Builder key
+  # or a longer interval.
   # checkInterval: 5m
 
 services:
