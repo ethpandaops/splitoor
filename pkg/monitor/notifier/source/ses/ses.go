@@ -6,12 +6,13 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aws/aws-sdk-go/aws"
-	"github.com/aws/aws-sdk-go/aws/awserr"
-	"github.com/aws/aws-sdk-go/aws/session"
-	"github.com/aws/aws-sdk-go/service/ses"
-	"github.com/ethpandaops/splitoor/pkg/monitor/event"
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/ses"
+	"github.com/aws/aws-sdk-go-v2/service/ses/types"
+	"github.com/aws/smithy-go"
 	"github.com/sirupsen/logrus"
+
+	"github.com/ethpandaops/splitoor/pkg/monitor/event"
 )
 
 const SourceType = "ses"
@@ -21,7 +22,7 @@ type SES struct {
 	monitor string
 	name    string
 	config  *Config
-	client  *ses.SES
+	client  *ses.Client
 	metrics *Metrics
 
 	includeMonitorName bool
@@ -34,9 +35,11 @@ func NewSES(ctx context.Context, log logrus.FieldLogger, monitor, name string, d
 		return nil, errors.New("config is required")
 	}
 
-	sess, err := session.NewSession(&aws.Config{})
+	// Credentials and region come from the environment (AWS_ACCESS_KEY_ID,
+	// AWS_REGION, ...), shared config or the workload's role.
+	awsConfig, err := awsconfig.LoadDefaultConfig(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create AWS session: %w", err)
+		return nil, fmt.Errorf("failed to load AWS config: %w", err)
 	}
 
 	return &SES{
@@ -44,7 +47,7 @@ func NewSES(ctx context.Context, log logrus.FieldLogger, monitor, name string, d
 		monitor:            monitor,
 		name:               name,
 		config:             config,
-		client:             ses.New(sess),
+		client:             ses.NewFromConfig(awsConfig),
 		metrics:            GetMetricsInstance("splitoor_notifier_ses", monitor),
 		includeMonitorName: includeMonitorName,
 		includeGroupName:   includeGroupName,
@@ -91,17 +94,17 @@ func (s *SES) Publish(ctx context.Context, e event.Event) error {
 	}
 
 	input := &ses.SendEmailInput{
-		Destination: &ses.Destination{
-			ToAddresses: aws.StringSlice(s.config.To),
+		Destination: &types.Destination{
+			ToAddresses: s.config.To,
 		},
-		Message: &ses.Message{
-			Body: &ses.Body{
-				Text: &ses.Content{
+		Message: &types.Message{
+			Body: &types.Body{
+				Text: &types.Content{
 					Charset: new("UTF-8"),
 					Data:    new(description),
 				},
 			},
-			Subject: &ses.Content{
+			Subject: &types.Content{
 				Charset: new("UTF-8"),
 				Data:    new("🚨 " + e.GetTitle(s.includeMonitorName, s.includeGroupName)),
 			},
@@ -109,28 +112,25 @@ func (s *SES) Publish(ctx context.Context, e event.Event) error {
 		Source: new(s.config.From),
 	}
 
-	_, err := s.client.SendEmailWithContext(ctx, input)
+	_, err := s.client.SendEmail(ctx, input)
 	if err != nil {
-		var aerr awserr.Error
-		if errors.As(err, &aerr) {
-			switch aerr.Code() {
-			case ses.ErrCodeMessageRejected:
-				errorType = "message_rejected"
+		switch {
+		case isAPIError[*types.MessageRejected](err):
+			errorType = "message_rejected"
 
-				return fmt.Errorf("message rejected: %w", aerr)
-			case ses.ErrCodeMailFromDomainNotVerifiedException:
-				errorType = "domain_not_verified"
+			return fmt.Errorf("message rejected: %w", err)
+		case isAPIError[*types.MailFromDomainNotVerifiedException](err):
+			errorType = "domain_not_verified"
 
-				return fmt.Errorf("mail from domain not verified: %w", aerr)
-			case ses.ErrCodeConfigurationSetDoesNotExistException:
-				errorType = "config_set_not_found"
+			return fmt.Errorf("mail from domain not verified: %w", err)
+		case isAPIError[*types.ConfigurationSetDoesNotExistException](err):
+			errorType = "config_set_not_found"
 
-				return fmt.Errorf("configuration set does not exist: %w", aerr)
-			default:
-				errorType = "unknown_aws_error"
+			return fmt.Errorf("configuration set does not exist: %w", err)
+		case isAPIError[smithy.APIError](err):
+			errorType = "unknown_aws_error"
 
-				return fmt.Errorf("aws error: %w", aerr)
-			}
+			return fmt.Errorf("aws error: %w", err)
 		}
 
 		errorType = "send_error"
@@ -139,4 +139,11 @@ func (s *SES) Publish(ctx context.Context, e event.Event) error {
 	}
 
 	return nil
+}
+
+// isAPIError reports whether err wraps an error of type E.
+func isAPIError[E error](err error) bool {
+	_, ok := errors.AsType[E](err)
+
+	return ok
 }
