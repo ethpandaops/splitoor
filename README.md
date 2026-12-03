@@ -44,22 +44,16 @@ helm install splitoor ethereum-helm-charts/splitoor -f your_values.yaml
 
 ### Building yourself
 
-1. Clone the repo
-   ```sh
-   go get github.com/ethpandaops/splitoor
-   ```
-1. Change directories
-   ```sh
-   cd ./splitoor
-   ```
-1. Build the binary
-   ```sh  
-    go build -o splitoor .
-   ```
-1. Run the monitor
-   ```sh  
-    ./splitoor monitor --config example_server_config.yaml
-   ```
+Needs Go (version in `go.mod`), make and, for linting, golangci-lint (version in `.tool-versions`).
+
+```sh
+git clone https://github.com/ethpandaops/splitoor.git
+cd splitoor
+make build    # build/bin/splitoor
+./build/bin/splitoor monitor --config example_config.yaml
+```
+
+`make check` runs the same lint, tests, govulncheck and tidy check as CI. `make image` builds a `splitoor:local` container image.
 
 ## Usage
 
