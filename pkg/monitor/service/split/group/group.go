@@ -3,11 +3,12 @@ package group
 import (
 	"context"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"math/big"
 	"time"
 
 	"github.com/0xsequence/ethkit/ethcoder"
-	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 
 	"github.com/ethpandaops/splitoor/pkg/0xsplits/contract"
@@ -153,12 +154,12 @@ func (g *Group) setupSplit(ctx context.Context) error {
 
 		dpNode, err := g.ethereumPool.WaitForHealthyExecutionNode(ctx)
 		if err != nil {
-			return errors.Wrap(err, "failed to get healthy execution node to figure out default contract address")
+			return fmt.Errorf("failed to get healthy execution node to figure out default contract address: %w", err)
 		}
 
 		chainID, err := dpNode.ChainID(ctx)
 		if err != nil {
-			return errors.Wrap(err, "failed to get chain id from execution node")
+			return fmt.Errorf("failed to get chain id from execution node: %w", err)
 		}
 
 		address := contract.GetDefaultContractAddress(chainID.String())
@@ -178,7 +179,7 @@ func (g *Group) setupSplit(ctx context.Context) error {
 
 	g.client, err = spl.NewClient(log, sCfg)
 	if err != nil {
-		return errors.Wrap(err, "failed to create split client")
+		return fmt.Errorf("failed to create split client: %w", err)
 	}
 
 	g.contractABI, err = contract.GetSplitMainAbi()
@@ -203,7 +204,7 @@ func (g *Group) setupSplit(ctx context.Context) error {
 	// Calculate the stable hash of the split
 	g.stableHash, err = calculateHash(accounts, allocations)
 	if err != nil {
-		return errors.Wrap(err, "failed to calculate stable hash")
+		return fmt.Errorf("failed to calculate stable hash: %w", err)
 	}
 
 	// initial hash accounts and allocations
@@ -215,7 +216,7 @@ func (g *Group) setupSplit(ctx context.Context) error {
 		1,
 	})
 	if err != nil {
-		return errors.Wrap(err, "failed to calculate initial hash")
+		return fmt.Errorf("failed to calculate initial hash: %w", err)
 	}
 
 	// recovery hash accounts and allocations
@@ -227,7 +228,7 @@ func (g *Group) setupSplit(ctx context.Context) error {
 		999999,
 	})
 	if err != nil {
-		return errors.Wrap(err, "failed to calculate recovery hash")
+		return fmt.Errorf("failed to calculate recovery hash: %w", err)
 	}
 
 	g.hashUnknownAlert = alert.NewHashUnknown(g.log, []string{g.initialHash, g.stableHash, g.recoveryHash})

@@ -1,7 +1,7 @@
 package group
 
 import (
-	"github.com/pkg/errors"
+	"errors"
 
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group/account"
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group/controller"

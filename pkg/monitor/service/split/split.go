@@ -2,8 +2,8 @@ package split
 
 import (
 	"context"
+	"fmt"
 
-	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 
 	"github.com/ethpandaops/splitoor/pkg/ethereum"
@@ -50,17 +50,17 @@ func (s *Service) Start(ctx context.Context) error {
 	if s.safeClient != nil {
 		dpNode, err := s.ethereumPool.WaitForHealthyExecutionNode(ctx)
 		if err != nil {
-			return errors.Wrap(err, "failed to get healthy execution node to figure out default contract address")
+			return fmt.Errorf("failed to get healthy execution node to figure out default contract address: %w", err)
 		}
 
 		chainID, err := dpNode.ChainID(ctx)
 		if err != nil {
-			return errors.Wrap(err, "failed to get chain id from execution node")
+			return fmt.Errorf("failed to get chain id from execution node: %w", err)
 		}
 
 		chainName, ok := safe.ChainIDToName[chainID.String()]
 		if !ok {
-			return errors.Errorf("unsupported chain ID for Safe API: %s", chainID.String())
+			return fmt.Errorf("unsupported chain ID for Safe API: %s", chainID.String())
 		}
 
 		s.safeClient.SetChain(chainName)

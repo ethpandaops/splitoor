@@ -1,6 +1,6 @@
 package beacon
 
-import "github.com/pkg/errors"
+import "errors"
 
 type Config struct {
 	// The address of the Beacon node to connect to

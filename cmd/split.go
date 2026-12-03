@@ -2,11 +2,11 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 
-	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 
 	"github.com/ethpandaops/splitoor/pkg/0xsplits/contract"
@@ -28,7 +28,7 @@ func getSplitDefaultContractAddress(ctx context.Context, dpNode *execution.Node)
 
 	chainID, err := dpNode.ChainID(ctx)
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to get chain id")
+		return nil, fmt.Errorf("failed to get chain id: %w", err)
 	}
 
 	address = contract.GetDefaultContractAddress(chainID.String())

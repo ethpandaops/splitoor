@@ -2,9 +2,9 @@ package cmd
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
-	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 
 	"github.com/ethpandaops/splitoor/pkg/0xsplits/contract"
@@ -72,7 +72,7 @@ func withdrawSplit(ctx context.Context) error {
 
 	dpNode := execution.NewNode(log, "execution", dpNodeConfig)
 	if err := dpNode.Start(ctx); err != nil {
-		return errors.Wrap(err, "failed to start execution node")
+		return fmt.Errorf("failed to start execution node: %w", err)
 	}
 
 	if withdrawContractAddress == "" {
