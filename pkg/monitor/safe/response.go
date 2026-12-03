@@ -22,6 +22,7 @@ type MultisigTransaction struct {
 	SafeTxHash            string         `json:"safeTxHash"`
 	Nonce                 int64          `json:"nonce,string"`
 	SubmissionDate        string         `json:"submissionDate"`
+	Modified              string         `json:"modified"`
 	IsExecuted            bool           `json:"isExecuted"`
 	ConfirmationsRequired int            `json:"confirmationsRequired"`
 	Confirmations         []Confirmation `json:"confirmations"`
