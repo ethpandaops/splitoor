@@ -1,10 +1,32 @@
+# Weekly, grouped bumps for what is pinned by digest or commit: the
+# Dockerfiles' base images and the workflows' actions. Go modules are
+# updated by hand (go get -u ./..., then make check). A release must be
+# three days old (cooldown) before it is proposed.
 version: 2
 updates:
-   - package-ecosystem: github-actions
-     directory: /
-     schedule:
-        interval: monthly
-     groups:
-        actions:
-           patterns:
-              - '*'
+  - package-ecosystem: docker
+    directories:
+      - /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      images:
+        patterns: ['*']
+    ignore:
+      # The Go version is pinned in go.mod, .tool-versions and the
+      # Dockerfile and moves by hand. Dependabot still refreshes the digest
+      # of the pinned version.
+      - dependency-name: golang
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        patterns: ['*']
