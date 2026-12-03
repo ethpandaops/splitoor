@@ -5,3 +5,10 @@ __debug_bin*
 .aider*
 
 **/.claude/settings.local.json
+
+# Build output
+/build/
+/dist/
+
+# Agent worktrees
+/.claude/worktrees/
