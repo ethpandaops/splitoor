@@ -9,8 +9,9 @@ import (
 	"time"
 
 	"github.com/0xsequence/ethkit/ethrpc"
-	"github.com/ethpandaops/splitoor/pkg/ethereum/execution/services"
 	"github.com/sirupsen/logrus"
+
+	"github.com/ethpandaops/splitoor/pkg/ethereum/execution/services"
 )
 
 // headerTransport adds custom headers to requests.

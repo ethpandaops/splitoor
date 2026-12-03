@@ -7,10 +7,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ethpandaops/splitoor/pkg/ethereum/beacon"
-	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 	"github.com/sirupsen/logrus"
 	"golang.org/x/sync/errgroup"
+
+	"github.com/ethpandaops/splitoor/pkg/ethereum/beacon"
+	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 )
 
 type Pool struct {

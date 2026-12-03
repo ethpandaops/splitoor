@@ -3,6 +3,7 @@ package monitor
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"os/signal"
 	"syscall"
@@ -11,14 +12,15 @@ import (
 	//nolint:gosec // only exposed if pprofAddr config is set
 	_ "net/http/pprof"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/sirupsen/logrus"
+	"golang.org/x/sync/errgroup"
+
 	"github.com/ethpandaops/splitoor/pkg/ethereum"
 	"github.com/ethpandaops/splitoor/pkg/monitor/beaconchain"
 	"github.com/ethpandaops/splitoor/pkg/monitor/notifier"
 	"github.com/ethpandaops/splitoor/pkg/monitor/safe"
 	"github.com/ethpandaops/splitoor/pkg/monitor/service"
-	"github.com/ethpandaops/splitoor/pkg/observability"
-	"github.com/sirupsen/logrus"
-	"golang.org/x/sync/errgroup"
 )
 
 type Server struct {
@@ -82,37 +84,34 @@ func NewServer(ctx context.Context, log logrus.FieldLogger, conf *Config) (*Serv
 	}, nil
 }
 
+// shutdownTimeout bounds how long Start waits for services and HTTP
+// servers to stop after SIGINT or SIGTERM.
+const shutdownTimeout = 10 * time.Second
+
 func (s *Server) Start(ctx context.Context) error {
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	observability.StartMetricsServer(ctx, s.config.MetricsAddr)
-
-	g, ctx := errgroup.WithContext(ctx)
+	// Build every server before any goroutine starts, so stop never races
+	// with their creation.
+	s.metricsServer = newHTTPServer(s.config.MetricsAddr, metricsHandler())
 
 	if s.config.PProfAddr != nil {
-		g.Go(func() error {
-			if err := s.startPProf(); err != nil {
-				if !errors.Is(err, http.ErrServerClosed) {
-					return err
-				}
-			}
-
-			return nil
-		})
+		// nil handler: net/http/pprof registers on http.DefaultServeMux.
+		s.pprofServer = newHTTPServer(*s.config.PProfAddr, nil)
 	}
 
 	if s.config.HealthCheckAddr != nil {
-		g.Go(func() error {
-			if err := s.startHealthCheck(); err != nil {
-				if !errors.Is(err, http.ErrServerClosed) {
-					return err
-				}
-			}
-
-			return nil
-		})
+		s.healthServer = newHTTPServer(*s.config.HealthCheckAddr, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		}))
 	}
+
+	g, ctx := errgroup.WithContext(ctx)
+
+	s.serve(g, "metrics", s.metricsServer)
+	s.serve(g, "pprof", s.pprofServer)
+	s.serve(g, "healthcheck", s.healthServer)
 
 	g.Go(func() error {
 		return s.publisher.Start(ctx)
@@ -131,48 +130,65 @@ func (s *Server) Start(ctx context.Context) error {
 	g.Go(func() error {
 		<-ctx.Done()
 
-		return s.stop(ctx)
+		// ctx is already cancelled; give shutdown its own deadline.
+		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+		defer cancel()
+
+		return s.stop(shutdownCtx)
 	})
 
-	if err := g.Wait(); !errors.Is(err, context.Canceled) {
+	if err := g.Wait(); err != nil && !errors.Is(err, context.Canceled) {
 		return err
 	}
 
 	return nil
 }
 
+// serve runs srv in g until it is shut down. A nil srv is skipped.
+func (s *Server) serve(g *errgroup.Group, name string, srv *http.Server) {
+	if srv == nil {
+		return
+	}
+
+	g.Go(func() error {
+		s.log.WithField("addr", srv.Addr).Infof("Starting %s server", name)
+
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf("%s server: %w", name, err)
+		}
+
+		return nil
+	})
+}
+
+// stop stops the publisher and services, then shuts every HTTP server down,
+// and returns all the errors it met.
 func (s *Server) stop(ctx context.Context) error {
+	var errs []error
+
 	if err := s.publisher.Stop(ctx); err != nil {
-		return err
+		errs = append(errs, fmt.Errorf("stop publisher: %w", err))
 	}
 
 	for _, svc := range s.services {
 		if err := svc.Stop(ctx); err != nil {
-			return err
+			errs = append(errs, fmt.Errorf("stop service: %w", err))
 		}
 	}
 
-	if s.pprofServer != nil {
-		if err := s.pprofServer.Shutdown(ctx); err != nil {
-			return err
+	for _, srv := range []*http.Server{s.pprofServer, s.healthServer, s.metricsServer} {
+		if srv == nil {
+			continue
 		}
-	}
 
-	if s.healthServer != nil {
-		if err := s.healthServer.Shutdown(ctx); err != nil {
-			return err
-		}
-	}
-
-	if s.metricsServer != nil {
-		if err := s.metricsServer.Shutdown(ctx); err != nil {
-			return err
+		if err := srv.Shutdown(ctx); err != nil {
+			errs = append(errs, fmt.Errorf("shut down %s: %w", srv.Addr, err))
 		}
 	}
 
 	s.log.Info("Server stopped")
 
-	return nil
+	return errors.Join(errs...)
 }
 
 func (s *Server) startServices(ctx context.Context) error {
@@ -185,28 +201,17 @@ func (s *Server) startServices(ctx context.Context) error {
 	return nil
 }
 
-func (s *Server) startPProf() error {
-	s.log.WithField("addr", *s.config.PProfAddr).Info("Starting pprof server")
-
-	s.pprofServer = &http.Server{
-		Addr:              *s.config.PProfAddr,
-		ReadHeaderTimeout: 120 * time.Second,
+func newHTTPServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: 15 * time.Second,
 	}
-
-	return s.pprofServer.ListenAndServe()
 }
 
-func (s *Server) startHealthCheck() error {
-	s.log.WithField("addr", *s.config.HealthCheckAddr).Info("Starting healthcheck server")
+func metricsHandler() http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/metrics", promhttp.Handler())
 
-	s.healthServer = &http.Server{
-		Addr:              *s.config.HealthCheckAddr,
-		ReadHeaderTimeout: 120 * time.Second,
-	}
-
-	s.healthServer.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	})
-
-	return s.healthServer.ListenAndServe()
+	return mux
 }

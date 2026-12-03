@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"github.com/0xsequence/ethkit/ethcoder"
+
 	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 )
 

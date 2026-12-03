@@ -3,8 +3,9 @@ package ses_test
 import (
 	"testing"
 
-	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/ses"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/ses"
 )
 
 func TestConfigValidate(t *testing.T) {

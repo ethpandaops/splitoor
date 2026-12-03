@@ -2,13 +2,14 @@ package cmd
 
 import (
 	"context"
+	"fmt"
+
+	"github.com/sirupsen/logrus"
+	"github.com/spf13/cobra"
 
 	"github.com/ethpandaops/splitoor/pkg/0xsplits/contract"
 	"github.com/ethpandaops/splitoor/pkg/0xsplits/split"
 	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
-	"github.com/pkg/errors"
-	"github.com/sirupsen/logrus"
-	"github.com/spf13/cobra"
 )
 
 var (
@@ -28,8 +29,6 @@ var createSplitCmd = &cobra.Command{
 	Short: "Create a new split",
 	Long:  `Create a new split with specified recipients and percentages.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		initCommon()
-
 		err := createSplit(cmd.Context())
 		if err != nil {
 			log.Fatal(err)
@@ -90,7 +89,7 @@ func createSplit(ctx context.Context) error {
 
 	dpNode := execution.NewNode(log, "execution", dpNodeConfig)
 	if err := dpNode.Start(ctx); err != nil {
-		return errors.Wrap(err, "failed to start execution node")
+		return fmt.Errorf("failed to start execution node: %w", err)
 	}
 
 	if createContractAddress == "" {

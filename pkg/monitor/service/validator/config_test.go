@@ -4,8 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ethpandaops/splitoor/pkg/monitor/service/validator/group"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/ethpandaops/splitoor/pkg/monitor/service/validator/group"
 )
 
 func TestConfigValidate(t *testing.T) {

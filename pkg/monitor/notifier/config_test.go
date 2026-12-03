@@ -3,8 +3,9 @@ package notifier
 import (
 	"testing"
 
-	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source"
 )
 
 func TestConfigValidate(t *testing.T) {

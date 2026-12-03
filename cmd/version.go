@@ -19,8 +19,6 @@ var versionCmd = &cobra.Command{
 	Short: "Prints the version of Splitoor.",
 	Long:  `Prints the version of Splitoor.`,
 	Run: func(cmd *cobra.Command, args []string) {
-		initCommon()
-
 		fmt.Printf("Version: %s\nCommit: %s\nOS/Arch: %s/%s\n",
 			Release, GitCommit, GOOS, GOARCH)
 	},

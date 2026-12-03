@@ -4,13 +4,14 @@ import (
 	"context"
 	"testing"
 
-	tel "github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/telegram"
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+
+	tel "github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/telegram"
 )
 
 const SourceType = "telegram"

@@ -10,8 +10,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ethpandaops/splitoor/pkg/monitor/event"
 	"github.com/sirupsen/logrus"
+
+	"github.com/ethpandaops/splitoor/pkg/monitor/event"
 )
 
 const SourceType = "discord"

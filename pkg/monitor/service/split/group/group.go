@@ -3,10 +3,14 @@ package group
 import (
 	"context"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"math/big"
 	"time"
 
 	"github.com/0xsequence/ethkit/ethcoder"
+	"github.com/sirupsen/logrus"
+
 	"github.com/ethpandaops/splitoor/pkg/0xsplits/contract"
 	spl "github.com/ethpandaops/splitoor/pkg/0xsplits/split"
 	"github.com/ethpandaops/splitoor/pkg/ethereum"
@@ -16,8 +20,6 @@ import (
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group/account"
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group/alert"
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group/controller"
-	"github.com/pkg/errors"
-	"github.com/sirupsen/logrus"
 )
 
 var (
@@ -152,12 +154,12 @@ func (g *Group) setupSplit(ctx context.Context) error {
 
 		dpNode, err := g.ethereumPool.WaitForHealthyExecutionNode(ctx)
 		if err != nil {
-			return errors.Wrap(err, "failed to get healthy execution node to figure out default contract address")
+			return fmt.Errorf("failed to get healthy execution node to figure out default contract address: %w", err)
 		}
 
 		chainID, err := dpNode.ChainID(ctx)
 		if err != nil {
-			return errors.Wrap(err, "failed to get chain id from execution node")
+			return fmt.Errorf("failed to get chain id from execution node: %w", err)
 		}
 
 		address := contract.GetDefaultContractAddress(chainID.String())
@@ -177,7 +179,7 @@ func (g *Group) setupSplit(ctx context.Context) error {
 
 	g.client, err = spl.NewClient(log, sCfg)
 	if err != nil {
-		return errors.Wrap(err, "failed to create split client")
+		return fmt.Errorf("failed to create split client: %w", err)
 	}
 
 	g.contractABI, err = contract.GetSplitMainAbi()
@@ -202,7 +204,7 @@ func (g *Group) setupSplit(ctx context.Context) error {
 	// Calculate the stable hash of the split
 	g.stableHash, err = calculateHash(accounts, allocations)
 	if err != nil {
-		return errors.Wrap(err, "failed to calculate stable hash")
+		return fmt.Errorf("failed to calculate stable hash: %w", err)
 	}
 
 	// initial hash accounts and allocations
@@ -214,7 +216,7 @@ func (g *Group) setupSplit(ctx context.Context) error {
 		1,
 	})
 	if err != nil {
-		return errors.Wrap(err, "failed to calculate initial hash")
+		return fmt.Errorf("failed to calculate initial hash: %w", err)
 	}
 
 	// recovery hash accounts and allocations
@@ -226,7 +228,7 @@ func (g *Group) setupSplit(ctx context.Context) error {
 		999999,
 	})
 	if err != nil {
-		return errors.Wrap(err, "failed to calculate recovery hash")
+		return fmt.Errorf("failed to calculate recovery hash: %w", err)
 	}
 
 	g.hashUnknownAlert = alert.NewHashUnknown(g.log, []string{g.initialHash, g.stableHash, g.recoveryHash})
@@ -285,7 +287,7 @@ func (g *Group) checkController(ctx context.Context) {
 				"actual_controller":   *actualController,
 			}).Warn("Alerting controller mismatch")
 
-			if pubErr := g.publisher.Publish(event.NewController(time.Now(), g.monitor, g.name, g.address, g.controller.Address(), *actualController)); pubErr != nil {
+			if pubErr := g.publisher.Publish(ctx, event.NewController(time.Now(), g.monitor, g.name, g.address, g.controller.Address(), *actualController)); pubErr != nil {
 				g.log.WithError(pubErr).WithFields(logrus.Fields{
 					"split_address":       g.address,
 					"expected_controller": g.controller.Address(),
@@ -313,7 +315,7 @@ func (g *Group) checkHash(ctx context.Context) {
 
 		g.clearStaleHashMetrics(node.Name(), actualHashString)
 		g.updateHashMetrics(node.Name(), actualHashString)
-		g.checkHashAlerts(actualHashString)
+		g.checkHashAlerts(ctx, actualHashString)
 	}
 }
 
@@ -355,7 +357,7 @@ func (g *Group) updateHashMetrics(nodeName, actualHash string) {
 	g.metrics.UpdateHashUnexpected(boolFloat(actualHash != g.stableHash && actualHash != g.initialHash && actualHash != g.recoveryHash), []string{g.name, nodeName, g.address, actualHash})
 }
 
-func (g *Group) checkHashAlerts(actualHash string) {
+func (g *Group) checkHashAlerts(ctx context.Context, actualHash string) {
 	if g.hashUnknownAlert.Update(actualHash) {
 		g.log.WithFields(logrus.Fields{
 			"split_address": g.address,
@@ -363,7 +365,7 @@ func (g *Group) checkHashAlerts(actualHash string) {
 			"actual_hash":   actualHash,
 		}).Warn("Alerting stable hash unknown")
 
-		if pubErr := g.publisher.Publish(event.NewHashUnknownState(time.Now(), g.monitor, g.name, g.address, g.stableHash, actualHash)); pubErr != nil {
+		if pubErr := g.publisher.Publish(ctx, event.NewHashUnknownState(time.Now(), g.monitor, g.name, g.address, g.stableHash, actualHash)); pubErr != nil {
 			g.log.WithError(pubErr).Error("Error publishing hash unknown alert")
 		}
 	}
@@ -375,7 +377,7 @@ func (g *Group) checkHashAlerts(actualHash string) {
 			"actual_hash":   actualHash,
 		}).Warn("Alerting in initial hash state")
 
-		if pubErr := g.publisher.Publish(event.NewHashInitialState(time.Now(), g.monitor, g.name, g.address, actualHash)); pubErr != nil {
+		if pubErr := g.publisher.Publish(ctx, event.NewHashInitialState(time.Now(), g.monitor, g.name, g.address, actualHash)); pubErr != nil {
 			g.log.WithError(pubErr).Error("Error publishing in initial hash state alert")
 		}
 	}
@@ -387,7 +389,7 @@ func (g *Group) checkHashAlerts(actualHash string) {
 			"actual_hash":   actualHash,
 		}).Warn("Alerting in recovery hash state")
 
-		if pubErr := g.publisher.Publish(event.NewHashRecoveryState(time.Now(), g.monitor, g.name, g.address, actualHash)); pubErr != nil {
+		if pubErr := g.publisher.Publish(ctx, event.NewHashRecoveryState(time.Now(), g.monitor, g.name, g.address, actualHash)); pubErr != nil {
 			g.log.WithError(pubErr).Error("Error publishing in recovery hash state alert")
 		}
 	}

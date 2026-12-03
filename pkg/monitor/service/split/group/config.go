@@ -1,9 +1,10 @@
 package group
 
 import (
+	"errors"
+
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group/account"
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group/controller"
-	"github.com/pkg/errors"
 )
 
 type Config struct {

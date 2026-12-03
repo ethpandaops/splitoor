@@ -3,10 +3,11 @@ package split
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group"
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group/account"
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group/controller"
-	"github.com/stretchr/testify/assert"
 )
 
 func TestConfigValidate(t *testing.T) {

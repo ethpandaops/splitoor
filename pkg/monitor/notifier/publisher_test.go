@@ -6,11 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ethpandaops/splitoor/pkg/monitor/event"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ethpandaops/splitoor/pkg/monitor/event"
 )
 
 // MockEvent implements the event.Event interface for testing.
@@ -107,7 +108,7 @@ func TestPublisherNilChecks(t *testing.T) {
 	}
 
 	// Test nil event
-	err := publisher.Publish(nil)
+	err := publisher.Publish(t.Context(), nil)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "cannot publish nil event")
 
@@ -147,7 +148,7 @@ func TestPublisherSourceGroupFiltering(t *testing.T) {
 	}
 
 	// The event should be filtered out based on group
-	err := publisher.Publish(mockEvent)
+	err := publisher.Publish(t.Context(), mockEvent)
 	require.NoError(t, err)
 	mockSource.AssertNotCalled(t, "Publish", mock.Anything, mock.Anything)
 
@@ -164,7 +165,7 @@ func TestPublisherSourceGroupFiltering(t *testing.T) {
 	}
 
 	// The event should be published
-	err = publisher.Publish(mockEvent)
+	err = publisher.Publish(t.Context(), mockEvent)
 	require.NoError(t, err)
 	mockSource.AssertCalled(t, "Publish", mock.Anything, mockEvent)
 }
@@ -190,7 +191,7 @@ func TestPublisherNilSource(t *testing.T) {
 	}
 
 	// The nil source should be skipped without error
-	err := publisher.Publish(mockEvent)
+	err := publisher.Publish(t.Context(), mockEvent)
 	require.NoError(t, err)
 }
 
@@ -259,7 +260,7 @@ func TestPublisherSourceError(t *testing.T) {
 	}
 
 	// The publish operation should return the source error
-	err := publisher.Publish(mockEvent)
+	err := publisher.Publish(t.Context(), mockEvent)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "error publishing to source")
 }

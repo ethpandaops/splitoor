@@ -7,10 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ethpandaops/splitoor/pkg/ethereum/beacon"
-	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/ethpandaops/splitoor/pkg/ethereum/beacon"
+	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 )
 
 // Test the pool's behavior with nil maps and nodes.

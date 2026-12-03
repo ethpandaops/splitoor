@@ -16,7 +16,7 @@ builds:
     goarch: 
     - amd64
     ldflags:
-      - -s -w -X github.com/ethpandaops/splitoor/cmd/version.Release={{.Tag}} -X github.com/ethpandaops/splitoor/cmd/version.GitCommit={{.ShortCommit}} -X github.com/ethpandaops/splitoor/cmd/version.GOOS=linux -X github.com/ethpandaops/splitoor/cmd/version.GOARCH=amd64
+      - -s -w -X github.com/ethpandaops/splitoor/cmd.Release={{.Tag}} -X github.com/ethpandaops/splitoor/cmd.GitCommit={{.ShortCommit}} -X github.com/ethpandaops/splitoor/cmd.GOOS=linux -X github.com/ethpandaops/splitoor/cmd.GOARCH=amd64
     mod_timestamp: "{{ .CommitTimestamp }}"
 
   - id: linux-arm64
@@ -30,7 +30,7 @@ builds:
     goarch: 
     - arm64
     ldflags:
-      - -s -w -X github.com/ethpandaops/splitoor/cmd/version.Release={{.Tag}} -X github.com/ethpandaops/splitoor/cmd/version.GitCommit={{.ShortCommit}} -X github.com/ethpandaops/splitoor/cmd/version.GOOS=linux -X github.com/ethpandaops/splitoor/cmd/version.GOARCH=arm64
+      - -s -w -X github.com/ethpandaops/splitoor/cmd.Release={{.Tag}} -X github.com/ethpandaops/splitoor/cmd.GitCommit={{.ShortCommit}} -X github.com/ethpandaops/splitoor/cmd.GOOS=linux -X github.com/ethpandaops/splitoor/cmd.GOARCH=arm64
     mod_timestamp: "{{ .CommitTimestamp }}"
 
   - id: windows-amd64
@@ -44,7 +44,7 @@ builds:
     goarch:
     - amd64
     ldflags:
-      - -s -w -X github.com/ethpandaops/splitoor/cmd/version.Release={{.Tag}} -X github.com/ethpandaops/splitoor/cmd/version.GitCommit={{.ShortCommit}} -X github.com/ethpandaops/splitoor/cmd/version.GOOS=windows -X github.com/ethpandaops/splitoor/cmd/version.GOARCH=amd64
+      - -s -w -X github.com/ethpandaops/splitoor/cmd.Release={{.Tag}} -X github.com/ethpandaops/splitoor/cmd.GitCommit={{.ShortCommit}} -X github.com/ethpandaops/splitoor/cmd.GOOS=windows -X github.com/ethpandaops/splitoor/cmd.GOARCH=amd64
     mod_timestamp: "{{ .CommitTimestamp }}"
 
   - id: darwin-amd64
@@ -58,7 +58,7 @@ builds:
     goarch:
     - amd64
     ldflags:
-      - -s -w -X github.com/ethpandaops/splitoor/cmd/version.Release={{.Tag}} -X github.com/ethpandaops/splitoor/cmd/version.GitCommit={{.ShortCommit}} -X github.com/ethpandaops/splitoor/cmd/version.GOOS=darwin -X github.com/ethpandaops/splitoor/cmd/version.GOARCH=amd64
+      - -s -w -X github.com/ethpandaops/splitoor/cmd.Release={{.Tag}} -X github.com/ethpandaops/splitoor/cmd.GitCommit={{.ShortCommit}} -X github.com/ethpandaops/splitoor/cmd.GOOS=darwin -X github.com/ethpandaops/splitoor/cmd.GOARCH=amd64
     mod_timestamp: "{{ .CommitTimestamp }}"
 
   - id: darwin-arm64
@@ -72,7 +72,7 @@ builds:
     goarch:
     - arm64
     ldflags:
-      - -s -w -X github.com/ethpandaops/splitoor/cmd/version.Release={{.Tag}} -X github.com/ethpandaops/splitoor/cmd/version.GitCommit={{.ShortCommit}} -X github.com/ethpandaops/splitoor/cmd/version.GOOS=darwin -X github.com/ethpandaops/splitoor/cmd/version.GOARCH=arm64
+      - -s -w -X github.com/ethpandaops/splitoor/cmd.Release={{.Tag}} -X github.com/ethpandaops/splitoor/cmd.GitCommit={{.ShortCommit}} -X github.com/ethpandaops/splitoor/cmd.GOOS=darwin -X github.com/ethpandaops/splitoor/cmd.GOARCH=arm64
     mod_timestamp: "{{ .CommitTimestamp }}"
 checksum:
   name_template: 'checksums.txt'

@@ -188,7 +188,7 @@ func (c *Safe) checkSafe(ctx context.Context) error {
 	}
 
 	// Check signers and threshold
-	c.checkSignersAndThreshold(safeRsp)
+	c.checkSignersAndThreshold(ctx, safeRsp)
 
 	// Get and process queued transactions
 	queuedTxData, err := c.getQueuedTransactions(ctx, safeRsp.Nonce)
@@ -197,7 +197,7 @@ func (c *Safe) checkSafe(ctx context.Context) error {
 	}
 
 	// Process alerts based on transaction data
-	c.processTransactionAlerts(queuedTxData)
+	c.processTransactionAlerts(ctx, queuedTxData)
 
 	// Update metrics based on transaction data
 	c.updateTransactionMetrics(queuedTxData)
@@ -206,7 +206,7 @@ func (c *Safe) checkSafe(ctx context.Context) error {
 }
 
 // checkSignersAndThreshold verifies signers and threshold match expectations.
-func (c *Safe) checkSignersAndThreshold(safeRsp *safe.SafeResponse) {
+func (c *Safe) checkSignersAndThreshold(ctx context.Context, safeRsp *safe.SafeResponse) {
 	// Check signers
 	signersMatch := safeRsp.CheckSigners(c.signers)
 
@@ -214,7 +214,7 @@ func (c *Safe) checkSignersAndThreshold(safeRsp *safe.SafeResponse) {
 	if shouldAlert {
 		c.log.Warn("Alerting signer mismatch")
 
-		if pErr := c.publisher.Publish(event.NewSignerMismatch(time.Now(), c.monitor, c.name, c.address)); pErr != nil {
+		if pErr := c.publisher.Publish(ctx, event.NewSignerMismatch(time.Now(), c.monitor, c.name, c.address)); pErr != nil {
 			c.log.WithError(pErr).Error("Error publishing signer mismatch alert")
 		}
 	}
@@ -226,7 +226,7 @@ func (c *Safe) checkSignersAndThreshold(safeRsp *safe.SafeResponse) {
 	if shouldAlert {
 		c.log.Warn("Alerting threshold mismatch")
 
-		if pErr := c.publisher.Publish(event.NewThreshold(time.Now(), c.monitor, c.name, c.address, safeRsp.Threshold, c.threshold)); pErr != nil {
+		if pErr := c.publisher.Publish(ctx, event.NewThreshold(time.Now(), c.monitor, c.name, c.address, safeRsp.Threshold, c.threshold)); pErr != nil {
 			c.log.WithError(pErr).Error("Error publishing threshold mismatch alert")
 		}
 	}
@@ -418,79 +418,79 @@ func (c *Safe) isValidRecoveryTransaction(safeTxHash string, txDetails *safe.Mul
 }
 
 // processTransactionAlerts processes various alerts based on transaction data.
-func (c *Safe) processTransactionAlerts(txData *TransactionData) {
+func (c *Safe) processTransactionAlerts(ctx context.Context, txData *TransactionData) {
 	// Check if queue size is too large
-	c.alertQueueExcess(len(txData.Transactions))
+	c.alertQueueExcess(ctx, len(txData.Transactions))
 
 	// Check for missing recovery transaction
-	c.alertMissingRecovery(txData.RecoveryTxHash)
+	c.alertMissingRecovery(ctx, txData.RecoveryTxHash)
 
 	// Check for invalid recovery transaction
-	c.alertInvalidRecovery(txData.RecoveryTxHash, txData.InvalidRecoveryError)
+	c.alertInvalidRecovery(ctx, txData.RecoveryTxHash, txData.InvalidRecoveryError)
 
 	// Check if recovery transaction is not next in queue
-	c.alertNotNextRecovery(txData)
+	c.alertNotNextRecovery(ctx, txData)
 
 	// Check confirmation status
-	c.alertConfirmationStatus(txData)
+	c.alertConfirmationStatus(ctx, txData)
 }
 
 // alertQueueExcess checks and alerts if queue size is too large.
-func (c *Safe) alertQueueExcess(queueSize int) {
+func (c *Safe) alertQueueExcess(ctx context.Context, queueSize int) {
 	shouldAlert := c.excessQueue.Update(queueSize)
 	if shouldAlert {
 		c.log.WithFields(logrus.Fields{
 			"length": queueSize,
 		}).Warn("Alerting transaction queue size")
 
-		if err := c.publisher.Publish(event.NewTransactionQueueExcess(time.Now(), c.monitor, c.name, c.address, queueSize)); err != nil {
+		if err := c.publisher.Publish(ctx, event.NewTransactionQueueExcess(time.Now(), c.monitor, c.name, c.address, queueSize)); err != nil {
 			c.log.WithError(err).WithField("length", queueSize).Error("Error publishing transaction queue excess alert")
 		}
 	}
 }
 
 // alertMissingRecovery checks and alerts if recovery transaction is missing.
-func (c *Safe) alertMissingRecovery(recoveryTx string) {
+func (c *Safe) alertMissingRecovery(ctx context.Context, recoveryTx string) {
 	shouldAlert := c.missing.Update(recoveryTx == "")
 	if shouldAlert {
 		c.log.Warn("Alerting recovery transaction missing")
 
-		if err := c.publisher.Publish(event.NewRecoveryTransactionMissing(time.Now(), c.monitor, c.name, c.address)); err != nil {
+		if err := c.publisher.Publish(ctx, event.NewRecoveryTransactionMissing(time.Now(), c.monitor, c.name, c.address)); err != nil {
 			c.log.WithError(err).WithField("tx_id", recoveryTx).Error("Error publishing recovery transaction missing alert")
 		}
 	}
 }
 
 // alertInvalidRecovery checks and alerts if recovery transaction is invalid.
-func (c *Safe) alertInvalidRecovery(recoveryTx string, invalidError error) {
+func (c *Safe) alertInvalidRecovery(ctx context.Context, recoveryTx string, invalidError error) {
 	shouldAlert := c.invalid.Update(invalidError)
 	if shouldAlert && invalidError != nil {
 		c.log.WithFields(logrus.Fields{
 			"tx_id": recoveryTx,
 		}).WithError(invalidError).Warn("Alerting recovery transaction invalid")
 
-		if err := c.publisher.Publish(event.NewRecoveryTransactionInvalid(time.Now(), c.monitor, c.name, c.address, recoveryTx, invalidError.Error())); err != nil {
+		if err := c.publisher.Publish(ctx, event.NewRecoveryTransactionInvalid(time.Now(), c.monitor, c.name, c.address, recoveryTx, invalidError.Error())); err != nil {
 			c.log.WithError(err).WithField("tx_id", recoveryTx).Error("Error publishing recovery transaction invalid alert")
 		}
 	}
 }
 
 // alertNotNextRecovery checks and alerts if recovery transaction is not next in queue.
-func (c *Safe) alertNotNextRecovery(txData *TransactionData) {
+func (c *Safe) alertNotNextRecovery(ctx context.Context, txData *TransactionData) {
 	shouldAlert := c.next.Update(txData.RecoveryTxHash != "", txData.InvalidRecoveryError == nil, txData.HasNextRecoveryTx)
 	if shouldAlert {
 		c.log.WithFields(logrus.Fields{
 			"tx_id": txData.RecoveryTxHash,
 		}).Warn("Alerting recovery transaction not next")
 
-		if err := c.publisher.Publish(event.NewRecoveryTransactionNotNext(time.Now(), c.monitor, c.name, c.address, txData.RecoveryTxHash)); err != nil {
+		if err := c.publisher.Publish(ctx, event.NewRecoveryTransactionNotNext(time.Now(), c.monitor, c.name, c.address, txData.RecoveryTxHash)); err != nil {
 			c.log.WithError(err).WithField("tx_id", txData.RecoveryTxHash).Error("Error publishing recovery transaction not next alert")
 		}
 	}
 }
 
 // alertConfirmationStatus checks and alerts about confirmation status.
-func (c *Safe) alertConfirmationStatus(txData *TransactionData) {
+func (c *Safe) alertConfirmationStatus(ctx context.Context, txData *TransactionData) {
 	expectedConfirmations := txData.RequiredConfirmations - 1
 	// Handle special case where a safe multisig only requires 1 confirmation
 	if txData.RequiredConfirmations == 1 {
@@ -505,7 +505,7 @@ func (c *Safe) alertConfirmationStatus(txData *TransactionData) {
 			"tx_id":                  txData.RecoveryTxHash,
 		}).Warn("Alerting recovery transaction not pre-signed")
 
-		if err := c.publisher.Publish(event.NewRecoveryTransactionConfirmations(time.Now(), c.monitor, c.name, c.address, txData.RecoveryTxHash, txData.CurrentConfirmations, expectedConfirmations)); err != nil {
+		if err := c.publisher.Publish(ctx, event.NewRecoveryTransactionConfirmations(time.Now(), c.monitor, c.name, c.address, txData.RecoveryTxHash, txData.CurrentConfirmations, expectedConfirmations)); err != nil {
 			c.log.WithError(err).WithFields(logrus.Fields{
 				"current_confirmations":  txData.CurrentConfirmations,
 				"expected_confirmations": expectedConfirmations,

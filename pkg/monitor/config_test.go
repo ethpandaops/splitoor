@@ -3,13 +3,14 @@ package monitor_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/ethpandaops/splitoor/pkg/ethereum"
 	mon "github.com/ethpandaops/splitoor/pkg/monitor"
 	"github.com/ethpandaops/splitoor/pkg/monitor/beaconchain"
 	"github.com/ethpandaops/splitoor/pkg/monitor/notifier"
 	"github.com/ethpandaops/splitoor/pkg/monitor/safe"
 	"github.com/ethpandaops/splitoor/pkg/monitor/service"
-	"github.com/stretchr/testify/assert"
 )
 
 func TestConfig_Validate(t *testing.T) {

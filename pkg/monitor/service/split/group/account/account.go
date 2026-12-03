@@ -6,10 +6,11 @@ import (
 	"time"
 
 	"github.com/0xsequence/ethkit/ethcoder"
+	"github.com/sirupsen/logrus"
+
 	spl "github.com/ethpandaops/splitoor/pkg/0xsplits/split"
 	"github.com/ethpandaops/splitoor/pkg/ethereum"
 	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
-	"github.com/sirupsen/logrus"
 )
 
 type Account struct {

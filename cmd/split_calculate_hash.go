@@ -3,9 +3,10 @@ package cmd
 import (
 	"encoding/hex"
 
-	"github.com/ethpandaops/splitoor/pkg/0xsplits/split"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
+
+	"github.com/ethpandaops/splitoor/pkg/0xsplits/split"
 )
 
 var (
@@ -19,8 +20,6 @@ var calculateHashSplitCmd = &cobra.Command{
 	Short: "Calculate split hash",
 	Long:  `Calculate the keccak256 hash of split recipients and percentages.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		initCommon()
-
 		err := calculateSplitHash()
 		if err != nil {
 			log.Fatal(err)

@@ -3,8 +3,9 @@ package smtp_test
 import (
 	"testing"
 
-	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/smtp"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/smtp"
 )
 
 func TestConfigValidate(t *testing.T) {

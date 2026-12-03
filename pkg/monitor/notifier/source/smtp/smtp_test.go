@@ -4,11 +4,12 @@ import (
 	"context"
 	"testing"
 
-	email "github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/smtp"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+
+	email "github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/smtp"
 )
 
 type MockEvent struct {

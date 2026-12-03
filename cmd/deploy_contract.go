@@ -3,10 +3,11 @@ package cmd
 import (
 	"context"
 
-	"github.com/ethpandaops/splitoor/pkg/0xsplits/contract"
-	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
+
+	"github.com/ethpandaops/splitoor/pkg/0xsplits/contract"
+	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 )
 
 var (
@@ -21,8 +22,6 @@ var deployContractCmd = &cobra.Command{
 	Short: "Deploy the contract",
 	Long:  `Deploy the contract to the specified network.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		initCommon()
-
 		err := deployContract(cmd.Context())
 		if err != nil {
 			log.Fatal(err)

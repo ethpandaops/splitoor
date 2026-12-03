@@ -2,15 +2,16 @@ package beacon
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
 
 	bn "github.com/ethpandaops/beacon/pkg/beacon"
-	"github.com/ethpandaops/splitoor/pkg/ethereum/beacon/services"
 	"github.com/go-co-op/gocron"
-	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
+
+	"github.com/ethpandaops/splitoor/pkg/ethereum/beacon/services"
 )
 
 type Node struct {
@@ -171,7 +172,7 @@ func (b *Node) Synced(ctx context.Context) error {
 
 	for _, service := range b.services {
 		if err := service.Ready(ctx); err != nil {
-			return errors.Wrapf(err, "service %s is not ready", service.Name())
+			return fmt.Errorf("service %s is not ready: %w", service.Name(), err)
 		}
 	}
 
