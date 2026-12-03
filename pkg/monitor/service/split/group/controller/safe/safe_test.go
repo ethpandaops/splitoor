@@ -229,7 +229,7 @@ func TestSafe_PollCachesTransactionDetails(t *testing.T) {
 
 		before := time.Now().Unix()
 
-		c.pollSafe(context.Background())
+		c.pollSafe(t.Context())
 
 		client.mu.Lock()
 		assert.Equal(t, step.wantFetched, client.detailCalls, step.name)
@@ -259,7 +259,7 @@ func TestSafe_PollFailureKeepsLastGoodValues(t *testing.T) {
 
 	labels := c.metricLabels()
 
-	c.pollSafe(context.Background())
+	c.pollSafe(t.Context())
 
 	lastSuccess := testutil.ToFloat64(c.metrics.safeLastSuccessTimestamp.WithLabelValues(labels...))
 	require.Positive(t, lastSuccess)
@@ -277,7 +277,7 @@ func TestSafe_PollFailureKeepsLastGoodValues(t *testing.T) {
 		client.err = failure
 		client.mu.Unlock()
 
-		c.pollSafe(context.Background())
+		c.pollSafe(t.Context())
 
 		assert.InDelta(t, 42.0, testutil.ToFloat64(c.metrics.safeLastSuccessTimestamp.WithLabelValues(labels...)), 0)
 		assert.InDelta(t, 1.0, testutil.ToFloat64(c.metrics.transactionRecoveryValid.WithLabelValues(labels...)), 0)

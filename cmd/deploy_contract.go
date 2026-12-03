@@ -3,10 +3,11 @@ package cmd
 import (
 	"context"
 
-	"github.com/ethpandaops/splitoor/pkg/0xsplits/contract"
-	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
+
+	"github.com/ethpandaops/splitoor/pkg/0xsplits/contract"
+	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 )
 
 var (

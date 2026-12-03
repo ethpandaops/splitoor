@@ -6,11 +6,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	disc "github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/discord"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+
+	disc "github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/discord"
 )
 
 type MockEvent struct {

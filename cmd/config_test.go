@@ -5,11 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/smtp"
-	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/telegram"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v2"
+
+	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/smtp"
+	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/telegram"
 )
 
 const awkwardValue = "a\tb #c\nd: e\"f'g\\h"

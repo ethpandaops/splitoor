@@ -45,8 +45,7 @@ func GetMetricsInstance(namespace, monitor string) *Metrics {
 	// Try to register but don't panic if it fails (already registered)
 	if err := prometheus.Register(nodesTotal); err != nil {
 		// If it's already registered, try to find the existing one
-		var are prometheus.AlreadyRegisteredError
-		if errors.As(err, &are) {
+		if are, ok := errors.AsType[prometheus.AlreadyRegisteredError](err); ok {
 			// If we can recover the existing metric, use it
 			if existing, isGauge := are.ExistingCollector.(*prometheus.GaugeVec); isGauge {
 				nodesTotal = existing

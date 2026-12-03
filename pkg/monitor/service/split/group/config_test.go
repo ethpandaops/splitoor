@@ -3,9 +3,10 @@ package group
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group/account"
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group/controller"
-	"github.com/stretchr/testify/assert"
 )
 
 // validBaseConfig returns a valid Config that individual tests can modify.

@@ -4,8 +4,9 @@ import (
 	"context"
 
 	"github.com/creasty/defaults"
-	m "github.com/ethpandaops/splitoor/pkg/monitor"
 	"github.com/spf13/cobra"
+
+	m "github.com/ethpandaops/splitoor/pkg/monitor"
 )
 
 var monitorConfigFile string

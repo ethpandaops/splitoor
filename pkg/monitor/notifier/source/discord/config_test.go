@@ -3,8 +3,9 @@ package discord_test
 import (
 	"testing"
 
-	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/discord"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/discord"
 )
 
 func TestConfigValidate(t *testing.T) {

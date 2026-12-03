@@ -3,9 +3,10 @@ package cmd
 import (
 	"encoding/hex"
 
-	"github.com/ethpandaops/splitoor/pkg/0xsplits/split"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
+
+	"github.com/ethpandaops/splitoor/pkg/0xsplits/split"
 )
 
 var (

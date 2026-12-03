@@ -13,6 +13,7 @@ import (
 	"github.com/0xsequence/ethkit/go-ethereum/common"
 	"github.com/0xsequence/ethkit/go-ethereum/core/types"
 	"github.com/0xsequence/ethkit/go-ethereum/crypto"
+
 	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 )
 

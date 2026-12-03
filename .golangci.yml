@@ -6,46 +6,74 @@ run:
 linters:
   default: none
   enable:
+    - asasalint
+    - asciicheck
     - bidichk
     - bodyclose
+    - containedctx
+    - contextcheck
     - copyloopvar
     - cyclop
     - dupword
+    - durationcheck
     - errcheck
+    - errchkjson
     - errname
     - errorlint
     - exhaustive
     - exptostd
     - fatcontext
     - funlen
-    - goconst
+    - gocheckcompilerdirectives
+    - gochecksumtype
     - gocognit
     - gocritic
+    - gomoddirectives
+    - goprintffuncname
     - gosec
     - govet
+    - iface
+    - inamedparam
     - ineffassign
     - intrange
+    - iotamixing
+    - makezero
+    - mirror
     - misspell
     - modernize
+    - nakedret
     - nestif
     - nilerr
+    - nilnesserr
+    - nilnil
     - noctx
     - nolintlint
+    - nosprintfhostport
     - perfsprint
     - predeclared
+    - reassign
+    - recvcheck
     - revive
     - sloglint
     - staticcheck
-    #- tagliatelle # TODO: re-enable once yaml tags are migrated to kebab-case
+    - testableexamples
     - testifylint
+    - thelper
     - tparallel
     - unconvert
-    - usetesting
     - unparam
     - unused
     - usestdlibvars
+    - usetesting
     - wastedassign
     - whitespace
+    # Not enabled:
+    # - tagliatelle: the YAML config keys are camelCase; renaming them would
+    #   break every deployed config.
+    # - gochecknoinits: cobra registers subcommands in init().
+    # - ireturn: the controller, source and client factories return
+    #   interfaces by design.
+    # - paralleltest: tests share process-wide Prometheus collectors.
 
   settings:
     cyclop:
@@ -60,12 +88,6 @@ linters:
 
     errcheck:
       check-type-assertions: true
-
-    tagliatelle:
-      case:
-        rules:
-          yaml: kebab
-          json: camel
 
     revive:
       rules:
@@ -93,8 +115,6 @@ linters:
         - all
 
   exclusions:
-    paths:
-      - api/generated
     rules:
       - linters:
           - funlen
@@ -110,3 +130,7 @@ formatters:
   enable:
     - gofumpt
     - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/ethpandaops/splitoor

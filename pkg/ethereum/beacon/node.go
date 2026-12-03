@@ -7,10 +7,11 @@ import (
 	"time"
 
 	bn "github.com/ethpandaops/beacon/pkg/beacon"
-	"github.com/ethpandaops/splitoor/pkg/ethereum/beacon/services"
 	"github.com/go-co-op/gocron"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
+
+	"github.com/ethpandaops/splitoor/pkg/ethereum/beacon/services"
 )
 
 type Node struct {

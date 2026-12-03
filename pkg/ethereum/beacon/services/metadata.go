@@ -6,11 +6,11 @@ import (
 	"sync"
 	"time"
 
-	v1 "github.com/ethpandaops/go-eth2-client/api/v1"
 	backoff "github.com/cenkalti/backoff/v4"
 	"github.com/ethpandaops/beacon/pkg/beacon"
 	"github.com/ethpandaops/beacon/pkg/beacon/state"
 	"github.com/ethpandaops/ethwallclock"
+	v1 "github.com/ethpandaops/go-eth2-client/api/v1"
 	"github.com/go-co-op/gocron"
 	"github.com/sirupsen/logrus"
 )
@@ -119,7 +119,7 @@ func (m *MetadataService) Ready(ctx context.Context) error {
 		return errors.New("spec is not available")
 	}
 
-	if m.NodeVersion(context.Background()) == "" {
+	if m.NodeVersion(ctx) == "" {
 		return errors.New("node version is not available")
 	}
 

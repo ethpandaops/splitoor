@@ -3,12 +3,13 @@ package split
 import (
 	"context"
 
+	"github.com/pkg/errors"
+	"github.com/sirupsen/logrus"
+
 	"github.com/ethpandaops/splitoor/pkg/ethereum"
 	"github.com/ethpandaops/splitoor/pkg/monitor/notifier"
 	"github.com/ethpandaops/splitoor/pkg/monitor/safe"
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/split/group"
-	"github.com/pkg/errors"
-	"github.com/sirupsen/logrus"
 )
 
 type Service struct {

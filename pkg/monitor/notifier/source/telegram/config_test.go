@@ -3,8 +3,9 @@ package telegram_test
 import (
 	"testing"
 
-	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/telegram"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/telegram"
 )
 
 func TestConfigValidate(t *testing.T) {

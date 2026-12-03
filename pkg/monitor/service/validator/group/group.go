@@ -11,13 +11,14 @@ import (
 
 	v1 "github.com/ethpandaops/go-eth2-client/api/v1"
 	"github.com/ethpandaops/go-eth2-client/spec/phase0"
+	"github.com/sirupsen/logrus"
+
 	"github.com/ethpandaops/splitoor/pkg/ethereum"
 	"github.com/ethpandaops/splitoor/pkg/ethereum/beacon"
 	"github.com/ethpandaops/splitoor/pkg/monitor/beaconchain"
 	"github.com/ethpandaops/splitoor/pkg/monitor/event/validator"
 	"github.com/ethpandaops/splitoor/pkg/monitor/notifier"
 	"github.com/ethpandaops/splitoor/pkg/monitor/service/validator/group/alert"
-	"github.com/sirupsen/logrus"
 )
 
 var (
@@ -135,7 +136,7 @@ func (g *Group) tick(ctx context.Context) {
 	changedPubkeys := g.validatorState.Merge(newState)
 	g.mu.Unlock()
 
-	g.updateAlerts(changedPubkeys)
+	g.updateAlerts(ctx, changedPubkeys)
 }
 
 func (g *Group) checkBeaconAPI(ctx context.Context, state *State) {
@@ -364,13 +365,13 @@ func (g *Group) updateValidatorBeaconAPI(data *v1.Validator, source string, stat
 	g.metrics.UpdateStatus(status, labels)
 }
 
-func (g *Group) updateAlerts(changedPubkeys []string) {
+func (g *Group) updateAlerts(ctx context.Context, changedPubkeys []string) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 
 	for _, pubkey := range changedPubkeys {
 		g.ensureAlerts(pubkey)
-		g.checkPubkeyAlerts(pubkey)
+		g.checkPubkeyAlerts(ctx, pubkey)
 	}
 }
 
@@ -388,7 +389,7 @@ func (g *Group) ensureAlerts(pubkey string) {
 	}
 }
 
-func (g *Group) checkPubkeyAlerts(pubkey string) {
+func (g *Group) checkPubkeyAlerts(ctx context.Context, pubkey string) {
 	sources := g.validatorState.Validators[pubkey].Sources
 
 	balances := make([]uint64, 0, len(sources))
@@ -404,7 +405,7 @@ func (g *Group) checkPubkeyAlerts(pubkey string) {
 	if shouldAlert, balance := g.balanceAlerts[pubkey].Update(balances); shouldAlert {
 		g.log.WithField("balance", *balance).WithField("pubkey", pubkey).Warn("Alerting min balance")
 
-		if err := g.publisher.Publish(validator.NewMinBalance(time.Now(), *balance, pubkey, g.name, g.monitor)); err != nil {
+		if err := g.publisher.Publish(ctx, validator.NewMinBalance(time.Now(), *balance, pubkey, g.name, g.monitor)); err != nil {
 			g.log.WithError(err).WithField("pubkey", pubkey).Error("Error publishing min balance alert")
 		}
 	}
@@ -412,7 +413,7 @@ func (g *Group) checkPubkeyAlerts(pubkey string) {
 	if shouldAlert, alertingStatus := g.statusAlerts[pubkey].Update(statuses); shouldAlert {
 		g.log.WithField("status", *alertingStatus).WithField("pubkey", pubkey).Warn("Alerting status")
 
-		if err := g.publisher.Publish(validator.NewStatus(time.Now(), *alertingStatus, pubkey, g.name, g.monitor)); err != nil {
+		if err := g.publisher.Publish(ctx, validator.NewStatus(time.Now(), *alertingStatus, pubkey, g.name, g.monitor)); err != nil {
 			g.log.WithError(err).WithField("pubkey", pubkey).WithField("status", *alertingStatus).Error("Error publishing status alert")
 		}
 	}
@@ -420,7 +421,7 @@ func (g *Group) checkPubkeyAlerts(pubkey string) {
 	if shouldAlert, alertingCredential := g.withdrawalCredentialsAlerts[pubkey].Update(codes); shouldAlert {
 		g.log.WithField("credential", *alertingCredential).WithField("pubkey", pubkey).Warn("Alerting withdrawal credentials")
 
-		if err := g.publisher.Publish(validator.NewWithdrawalCredentials(time.Now(), *alertingCredential, pubkey, g.name, g.monitor)); err != nil {
+		if err := g.publisher.Publish(ctx, validator.NewWithdrawalCredentials(time.Now(), *alertingCredential, pubkey, g.name, g.monitor)); err != nil {
 			g.log.WithError(err).WithField("pubkey", pubkey).WithField("credential", *alertingCredential).Error("Error publishing withdrawal credentials alert")
 		}
 	}

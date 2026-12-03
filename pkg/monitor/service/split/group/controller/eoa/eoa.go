@@ -5,8 +5,9 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/ethpandaops/splitoor/pkg/ethereum"
 	"github.com/sirupsen/logrus"
+
+	"github.com/ethpandaops/splitoor/pkg/ethereum"
 )
 
 const ControllerType = "eoa"

@@ -2,6 +2,7 @@ package group
 
 import (
 	v1 "github.com/ethpandaops/go-eth2-client/api/v1"
+
 	"github.com/ethpandaops/splitoor/pkg/monitor/beaconchain"
 )
 

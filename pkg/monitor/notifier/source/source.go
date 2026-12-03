@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/creasty/defaults"
+
 	"github.com/ethpandaops/splitoor/pkg/monitor/event"
 	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/discord"
 	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source/ses"

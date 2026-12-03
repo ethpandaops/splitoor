@@ -6,10 +6,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ethpandaops/splitoor/pkg/0xsplits/contract"
-	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
+
+	"github.com/ethpandaops/splitoor/pkg/0xsplits/contract"
+	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 )
 
 var splitCmd = &cobra.Command{

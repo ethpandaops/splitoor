@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/creasty/defaults"
+
 	"github.com/ethpandaops/splitoor/pkg/ethereum"
 	"github.com/ethpandaops/splitoor/pkg/monitor/notifier"
 	s "github.com/ethpandaops/splitoor/pkg/monitor/safe"

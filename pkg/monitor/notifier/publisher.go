@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/sirupsen/logrus"
+
 	"github.com/ethpandaops/splitoor/pkg/monitor/event"
 	"github.com/ethpandaops/splitoor/pkg/monitor/notifier/source"
-	"github.com/sirupsen/logrus"
 )
 
 type Publisher struct {
@@ -51,9 +52,11 @@ func createSources(ctx context.Context, log logrus.FieldLogger, monitor string, 
 	return sources, nil
 }
 
-func (p *Publisher) Publish(e event.Event) error {
-	// Create a new background context for this specific call
-	return p.PublishWithContext(context.Background(), e)
+// Publish sends e to every matching source. It ignores ctx's cancellation
+// so an alert raised just before shutdown is still delivered, within
+// PublishWithContext's own timeout.
+func (p *Publisher) Publish(ctx context.Context, e event.Event) error {
+	return p.PublishWithContext(context.WithoutCancel(ctx), e)
 }
 
 func (p *Publisher) PublishWithContext(ctx context.Context, e event.Event) error {

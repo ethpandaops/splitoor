@@ -6,6 +6,7 @@ import (
 
 	"github.com/0xsequence/ethkit/ethcoder"
 	"github.com/0xsequence/ethkit/go-ethereum/common"
+
 	"github.com/ethpandaops/splitoor/pkg/ethereum/execution"
 )
 
